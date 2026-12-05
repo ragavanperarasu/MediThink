@@ -184,33 +184,38 @@ async function recentNotes(profileId) {
 
 /** → { instructions, greeting } for a GPT-Live check-in session. */
 export async function checkinSession(profile, owner, language) {
-  const code = languageOf(language);
-  const [{ text: facts, treatment }, recent] = await Promise.all([reportFacts(owner), recentNotes(profile._id)]);
-  // What the reports allow it to ask about: nothing known means no condition or treatment questions.
-  const scope = !facts
-    ? 'This person has no reports in MediThink yet, so you know of no condition and no treatment. Do not ask about treatment, medicines or any condition. Only ask how they are, follow what they tell you, and note it.'
-    : treatment
-      ? 'Their reports show a treatment, so you may ask in general how it is going.'
-      : 'Their reports show no prescription or treatment, so do not ask how a treatment is going. Ask only about the topics from their reports.';
-  const age = ageOf(profile.dateOfBirth);
-  const person = [
-    `- First name: ${firstName(profile)}`,
-    age && `- Age: ${age}`,
-    profile.sex && `- Sex: ${profile.sex}`,
-    `- Today is ${longDate()}.`,
-  ].filter(Boolean).join('\n');
+  // Only CHECKIN_PROMPT is sent as the voice model's instructions — no person,
+  // reports, check-ins or language lines. The previous context, commented out
+  // below, can be restored by uncommenting it and returning `instructions`.
+  const instructions = CHECKIN_PROMPT;
 
-  const instructions = [
-    CHECKIN_PROMPT,
-    // Unlike the Assistant, a check-in follows how the person talks, mixing languages if they do.
-    code === 'en'
-      ? 'Speak English. If they speak another language, answer in it.'
-      : `Speak ${LANGUAGES[code].name} by default, in simple everyday ${LANGUAGES[code].name}. If they mix in English words or sentences, mix the same way, as people naturally do; if they switch fully to English, you may too.`,
-    `About the person:\n${person}`,
-    `Their recent check-ins, newest first:\n${recent || 'None yet — this is their first check-in.'}`,
-    `What their reports say, newest first. This is background for you, not something to read out:\n${facts || 'No reports yet.'}`,
-    scope,
-  ].join('\n\n');
+  // const code = languageOf(language);
+  // const [{ text: facts, treatment }, recent] = await Promise.all([reportFacts(owner), recentNotes(profile._id)]);
+  // // What the reports allow it to ask about: nothing known means no condition or treatment questions.
+  // const scope = !facts
+  //   ? 'This person has no reports in MediThink yet, so you know of no condition and no treatment. Do not ask about treatment, medicines or any condition. Only ask how they are, follow what they tell you, and note it.'
+  //   : treatment
+  //     ? 'Their reports show a treatment, so you may ask in general how it is going.'
+  //     : 'Their reports show no prescription or treatment, so do not ask how a treatment is going. Ask only about the topics from their reports.';
+  // const age = ageOf(profile.dateOfBirth);
+  // const person = [
+  //   `- First name: ${firstName(profile)}`,
+  //   age && `- Age: ${age}`,
+  //   profile.sex && `- Sex: ${profile.sex}`,
+  //   `- Today is ${longDate()}.`,
+  // ].filter(Boolean).join('\n');
+  //
+  // const instructions = [
+  //   CHECKIN_PROMPT,
+  //   // Unlike the Assistant, a check-in follows how the person talks, mixing languages if they do.
+  //   code === 'en'
+  //     ? 'Speak English. If they speak another language, answer in it.'
+  //     : `Speak ${LANGUAGES[code].name} by default, in simple everyday ${LANGUAGES[code].name}. If they mix in English words or sentences, mix the same way, as people naturally do; if they switch fully to English, you may too.`,
+  //   `About the person:\n${person}`,
+  //   `Their recent check-ins, newest first:\n${recent || 'None yet — this is their first check-in.'}`,
+  //   `What their reports say, newest first. This is background for you, not something to read out:\n${facts || 'No reports yet.'}`,
+  //   scope,
+  // ].join('\n\n');
 
   // Said first, as soon as the session starts (the browser sends it), so the person does not have to.
   const again = await CheckIn.exists({ profile: profile._id, day: dayOf() });
@@ -222,7 +227,8 @@ export async function checkinSession(profile, owner, language) {
     : first
       ? `Hi ${name}! This is your daily check-in — a quick chat each day, and I'll note how you are so you can tell your doctor later. So, how has your day been?`
       : `Hi ${name}! How has your day been? Is everything okay?`;
-  return { instructions: `${instructions}\n\nThe app will hand you your opening line to say first. Say it in ${LANGUAGES[code].name}, warmly and naturally.`, greeting };
+  return { instructions, greeting };
+  // Previously: return { instructions: `${instructions}\n\nThe app will hand you your opening line to say first. Say it in ${LANGUAGES[code].name}, warmly and naturally.`, greeting };
 }
 
 /* ── the notes ───────────────────────────────────────────────────────── */
