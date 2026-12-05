@@ -39,3 +39,7 @@ Thumbs.db
 .claude/
 tmp/
 *.tmp
+
+# ── Branding work files ─────────────────────────────────────────────────────
+# Logo and brand drafts; kept local. (client/src/brand/ is app code and is committed.)
+/branding/
